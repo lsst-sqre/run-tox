@@ -1,5 +1,8 @@
 version: 2
 updates:
+  # Workflows in .github/workflows and the composite action in action.yaml.
+  # Actions are pinned by commit SHA with the version in a trailing comment;
+  # Dependabot updates both together.
   - package-ecosystem: 'github-actions'
     directory: '/'
     schedule:
@@ -8,5 +11,21 @@ updates:
       timezone: 'America/New_York'
     groups:
       github-actions:
+        patterns:
+          - '*'
+
+  # The versions of pip, setuptools and tox that the action installs
+  # (constraints/), and of pre-commit for the Lint workflow
+  # (.github/requirements/).
+  - package-ecosystem: 'pip'
+    directories:
+      - '/constraints'
+      - '/.github/requirements'
+    schedule:
+      interval: 'monthly'
+      time: '03:00'
+      timezone: 'America/New_York'
+    groups:
+      python:
         patterns:
           - '*'
