@@ -1,0 +1,10 @@
+# Versions of pip and setuptools that the action installs, applied as pip
+# constraints. Dependabot keeps them current.
+#
+# Each marker is the oldest Python that the pinned release supports. On an
+# older Python the constraint does not apply and pip installs the newest
+# release for that Python. Raise the marker when an update raises the
+# release's Python requirement; the "Test" workflow fails if it is out of
+# step.
+pip==26.3.1 ; python_version >= "3.10"
+setuptools==84.2.1 ; python_version >= "3.10"
