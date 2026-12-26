@@ -1,0 +1,3 @@
+# Requirements file for the tox-requirements case of the Test workflow. The
+# version is deliberately not the one that the action pins.
+tox==4.65.0

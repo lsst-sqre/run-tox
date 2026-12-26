@@ -1,0 +1,128 @@
+name: Test
+
+# Runs the action from this checkout against the tox project in
+# tests/project and checks what it installed and ran. The Release workflow
+# calls this workflow before it moves the major version tag.
+
+"on":
+  push:
+    branches: ["main"]
+  pull_request: {}
+  workflow_call: {}
+
+permissions:
+  contents: read
+
+jobs:
+
+  defaults:
+    name: Defaults (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ["ubuntu-latest"]
+        # 3.11 is the oldest Python that every pin in constraints/ applies
+        # to. On 3.10 only pip and setuptools are pinned.
+        python: ["3.10", "3.11", "3.14"]
+        include:
+          # No pin applies to Python 3.9, which needs an older runner image.
+          - os: "ubuntu-24.04"
+            python: "3.9"
+          - os: "macos-latest"
+            python: "3.13"
+          - os: "windows-latest"
+            python: "3.13"
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run tox
+        uses: ./
+        with:
+          python-version: ${{ matrix.python }}
+          tox-envs: "py"
+          working-directory: "tests/project"
+
+      - name: Check the result
+        shell: bash
+        env:
+          EXPECT_PINNED: "pip setuptools tox"
+          EXPECT_ENVS: "py"
+          PROJECT: "tests/project"
+        run: python tests/check.py
+
+  inputs:
+    name: Inputs (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: "tox-plugins"
+            tox-plugins: "tox-uv"
+            expect-pinned: "pip setuptools tox"
+            expect-versions: "tox-uv"
+
+          # A caller's own tox requirement replaces the pinned tox. Quotes
+          # group words, as they did when the input was expanded into a
+          # shell script.
+          - name: "tox-package"
+            tox-package: "'tox<4.70'"
+            expect-pinned: "pip setuptools"
+            expect-versions: "tox<4.70"
+
+          # A plugin requirement that conflicts with a pin still installs.
+          - name: "conflicting requirement"
+            tox-plugins: "'setuptools<80'"
+            expect-pinned: "pip"
+            expect-versions: "setuptools<80"
+
+          - name: "tox-requirements"
+            tox-requirements: "tests/requirements/tox.txt"
+            expect-pinned: "pip setuptools"
+            expect-versions: "tox==4.65.0"
+
+          # Inputs are split into words like a shell would, but nothing in
+          # them is evaluated.
+          - name: "tox-envs and tox-posargs"
+            tox-envs: "py,extra"
+            tox-posargs: >-
+              --flag "two words" 'single $HOME' $(touch EVALUATED) a;b
+            expect-pinned: "pip setuptools tox"
+            expect-posargs: >-
+              ["--flag", "two words", "single $HOME", "$(touch",
+              "EVALUATED)", "a;b"]
+            use-cache: "false"
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run tox
+        uses: ./
+        with:
+          python-version: "3.13"
+          tox-envs: ${{ matrix.tox-envs || 'py' }}
+          tox-package: ${{ matrix.tox-package || 'tox' }}
+          tox-plugins: ${{ matrix.tox-plugins }}
+          tox-requirements: ${{ matrix.tox-requirements }}
+          tox-posargs: ${{ matrix.tox-posargs }}
+          use-cache: ${{ matrix.use-cache || 'true' }}
+          working-directory: "tests/project"
+
+      - name: Check the result
+        env:
+          EXPECT_PINNED: ${{ matrix.expect-pinned }}
+          EXPECT_VERSIONS: ${{ matrix.expect-versions }}
+          EXPECT_ENVS: ${{ matrix.tox-envs || 'py' }}
+          EXPECT_POSARGS: ${{ matrix.expect-posargs }}
+          PROJECT: "tests/project"
+        run: python tests/check.py
