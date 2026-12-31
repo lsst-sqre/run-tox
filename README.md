@@ -203,6 +203,13 @@ We do this to make the GitHub Actions workflows of all our software projects mor
 
 The steps of the action are in `action.yaml`. Its install, cache-key and tox steps are implemented in `scripts/run_tox.py`, which receives the action's inputs as `INPUT_*` environment variables. Do not expand an input into a `run:` script with `${{ inputs.* }}`.
 
+### Lint hooks
+
+The `Lint` workflow runs the hooks in `.pre-commit-config.yaml` with pre-commit, and `make init` installs them in your clone.
+Each hook repository is pinned to a commit, with the tag of that commit in a comment (`rev: <commit SHA>  # frozen: <tag>`).
+Dependabot updates the commit and the comment together each month, once a release is seven days old.
+To update the hooks by hand, run `pre-commit autoupdate --freeze`; without `--freeze`, pre-commit replaces the commits with tags.
+
 ### Testing
 
 The `Test` workflow runs the action from the checkout against the small tox project in `tests/project`, across Python versions, runner operating systems and input combinations, and `tests/check.py` checks what was installed and run.
