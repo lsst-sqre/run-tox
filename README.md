@@ -205,10 +205,16 @@ The steps of the action are in `action.yaml`. Its install, cache-key and tox ste
 
 ### Lint hooks
 
-The `Lint` workflow runs the hooks in `.pre-commit-config.yaml` with pre-commit, and `make init` installs them in your clone.
+[prek](https://prek.j178.dev) runs the hooks in `.pre-commit-config.yaml`.
+It reads the same configuration file as pre-commit and runs the same hook repositories at the same versions.
+The `Lint` workflow installs prek at the version pinned in `.github/requirements/prek.txt`, which Dependabot keeps current, and runs `prek run --all-files`.
+`make init` installs the same prek version with pip and then runs `prek install`, so that the hooks run on each commit in your clone.
+To run every hook yourself, run `prek run --all-files`.
+prek runs the `trailing-whitespace` and `check-yaml` hooks with its own built-in implementations, and the two check-jsonschema hooks from the pinned commit.
+
 Each hook repository is pinned to a commit, with the tag of that commit in a comment (`rev: <commit SHA>  # frozen: <tag>`).
 Dependabot updates the commit and the comment together each month, once a release is seven days old.
-To update the hooks by hand, run `pre-commit autoupdate --freeze`; without `--freeze`, pre-commit replaces the commits with tags.
+To update the hooks by hand, run `prek autoupdate --freeze`; without `--freeze`, prek replaces the commits with tags.
 
 ### Testing
 

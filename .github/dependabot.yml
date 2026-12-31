@@ -17,7 +17,7 @@ updates:
           - '*'
 
   # The versions of pip, setuptools and tox that the action installs
-  # (constraints/), and of pre-commit for the Lint workflow
+  # (constraints/), and of prek, which runs the hooks in the Lint workflow
   # (.github/requirements/).
   - package-ecosystem: 'pip'
     directories:

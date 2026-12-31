@@ -1,2 +1,0 @@
-# Version of pre-commit used by the Lint workflow. Dependabot keeps it current.
-pre-commit==4.7.0
