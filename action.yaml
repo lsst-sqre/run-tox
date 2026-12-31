@@ -50,35 +50,43 @@ runs:
   using: "composite"
   steps:
     - name: Set up Python
-      uses: actions/setup-python@v7
+      id: python
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:
         python-version: ${{ inputs.python-version }}
 
-    - name: Python install
+    # The inputs reach the helper script as environment variables and are
+    # never expanded into a shell script. The script splits them into words
+    # and passes the words to pip and tox as arguments.
+    - name: Install tox
       shell: bash
-      if: ${{ inputs.tox-requirements == '' }}
-      run: |
-        python -m pip install --upgrade pip
-        python -m pip install --upgrade setuptools ${{ inputs.tox-package }} ${{ inputs.tox-plugins }}
+      env:
+        INPUT_TOX_PACKAGE: ${{ inputs.tox-package }}
+        INPUT_TOX_PLUGINS: ${{ inputs.tox-plugins }}
+        INPUT_TOX_REQUIREMENTS: ${{ inputs.tox-requirements }}
+      run: python "$GITHUB_ACTION_PATH/scripts/run_tox.py" install
 
-    - name: Python install
+    - name: Compute the cache scope
+      id: cache-scope
+      if: fromJSON(inputs.use-cache) == true
       shell: bash
-      if: ${{ inputs.tox-requirements }}
-      run: |
-        python -m pip install --upgrade pip setuptools
-        python -m pip install --upgrade -r ${{ inputs.tox-requirements }}
+      run: python "$GITHUB_ACTION_PATH/scripts/run_tox.py" cache-scope
 
     - name: Cache tox environments
       id: cache-tox
-      uses: actions/cache@v6
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       if: fromJSON(inputs.use-cache) == true
       with:
         path: ${{ inputs.working-directory }}/.tox
-        # setup.cfg and pyproject.toml have versioning info that would
-        # impact the tox environment.
-        key: ${{ inputs.cache-key-prefix}}-${{ inputs.python-version }}-${{ hashFiles('pyproject.toml', 'setup.cfg') }}
+        # A cache is reused only by the same job on the same Git ref, runner
+        # platform and Python version. setup.cfg and pyproject.toml have
+        # versioning info that would impact the tox environment.
+        key: ${{ inputs.cache-key-prefix }}-${{ steps.cache-scope.outputs.scope }}-${{ steps.python.outputs.python-version || inputs.python-version }}-${{ hashFiles('pyproject.toml', 'setup.cfg') }}
 
     - name: Run tox
       shell: bash
       working-directory: ${{ inputs.working-directory }}
-      run: tox run -e ${{ inputs.tox-envs }} -- ${{ inputs.tox-posargs }}
+      env:
+        INPUT_TOX_ENVS: ${{ inputs.tox-envs }}
+        INPUT_TOX_POSARGS: ${{ inputs.tox-posargs }}
+      run: python "$GITHUB_ACTION_PATH/scripts/run_tox.py" run

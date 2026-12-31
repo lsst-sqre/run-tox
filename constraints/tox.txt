@@ -1,0 +1,9 @@
+# Version of tox that the action installs when the tox-package input is left
+# at its default, applied as a pip constraint. Dependabot keeps it current.
+#
+# The marker is the oldest Python that the pinned release supports. On an
+# older Python the constraint does not apply and pip installs the newest
+# release for that Python. Raise the marker when an update raises the
+# release's Python requirement; the "Test" workflow fails if it is out of
+# step.
+tox==4.71.1 ; python_version >= "3.11"
