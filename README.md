@@ -213,8 +213,23 @@ To run every hook yourself, run `prek run --all-files`.
 prek runs the `trailing-whitespace` and `check-yaml` hooks with its own built-in implementations, and the two check-jsonschema hooks from the pinned commit.
 
 Each hook repository is pinned to a commit, with the tag of that commit in a comment (`rev: <commit SHA>  # frozen: <tag>`).
+The pin covers the hook repository only: when prek builds the environment of a hook, it still installs the Python packages that the hook depends on from PyPI.
+
 Dependabot updates the commit and the comment together each month, once a release is seven days old.
-To update the hooks by hand, run `prek autoupdate --freeze`; without `--freeze`, prek replaces the commits with tags.
+Every Dependabot version update in `.github/dependabot.yml` waits those seven days; a Dependabot security update does not wait.
+
+To update the hooks by hand, run:
+
+```sh
+prek autoupdate --freeze --cooldown-days 7 \
+    --exclude-tag '*-{alpha,beta,rc}*' \
+    --exclude-tag '*[0-9]{a,b,rc}[0-9]*' \
+    --exclude-tag '*.dev[0-9]*'
+```
+
+This moves each hook to its newest tag that is at least seven days old, and updates the commit and the comment together.
+The `--exclude-tag` patterns skip pre-release tags, such as `v4.0.0-alpha.8`, `10.0.0b4`, `1.0rc1` and `1.0.dev1`.
+Do not run a plain `prek autoupdate`: it replaces the commits with tags, and takes a pre-release when it is the newest tag.
 
 ### Testing
 

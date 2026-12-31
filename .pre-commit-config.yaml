@@ -1,7 +1,15 @@
 # prek runs these hooks. Each hook repository is pinned to a commit, with the
 # tag of that commit in the "frozen" comment. Dependabot updates both
-# together. To update by hand, run "prek autoupdate --freeze"; without
-# "--freeze" it writes tags.
+# together. To update by hand, run
+#
+#   prek autoupdate --freeze --cooldown-days 7 \
+#       --exclude-tag '*-{alpha,beta,rc}*' \
+#       --exclude-tag '*[0-9]{a,b,rc}[0-9]*' \
+#       --exclude-tag '*.dev[0-9]*'
+#
+# which moves each hook to its newest tag that is at least seven days old and
+# is not a pre-release. Do not run a plain "prek autoupdate": it replaces the
+# commits with tags and takes pre-release tags.
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
